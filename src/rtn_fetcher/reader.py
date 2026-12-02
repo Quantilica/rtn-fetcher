@@ -129,8 +129,8 @@ def split_quarter_column(data: Tbl, column_name: str) -> Tbl:
     header = get_header(new_data)
     column_index = header.index(column_name)
 
-    years = [YEAR_COLUMN]
-    quarters = [QUARTER_COLUMN]
+    years: list[Any] = [YEAR_COLUMN]
+    quarters: list[Any] = [QUARTER_COLUMN]
 
     for period in new_data[column_index][1:]:
         year, quarter = parse_quarter(period)
@@ -214,7 +214,9 @@ def find_header_row(sheet: Sheet, period: PeriodType, account_columns: int) -> i
             is_period_value(value, period) for value in values[period_start_index:]
         )
         if period_count >= 3:
-            return row[0].row
+            row_number = row[0].row
+            assert row_number is not None, "célula da planilha sem número de linha"
+            return row_number
 
     raise ParseError(f"Could not find period header row in sheet '{sheet.title}'")
 

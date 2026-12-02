@@ -177,8 +177,8 @@ def build_account_data(account_cells: list[Cell]) -> Tbl:
         ["account_level"],
     ]
 
-    last_code_parts = (0,)
-    indent_stack = (0.0,)
+    last_code_parts: list[int] = [0]
+    indent_stack: list[float] = [0.0]
 
     for cell in account_cells:
         current_indent = get_cell_indent(cell)
@@ -186,12 +186,12 @@ def build_account_data(account_cells: list[Cell]) -> Tbl:
         # Determine hierarchy level based on indentation changes
         if current_indent > indent_stack[-1]:
             # Going deeper in hierarchy
-            indent_stack = (*indent_stack, current_indent)
-            last_code_parts = (*last_code_parts, 0)
+            indent_stack = [*indent_stack, current_indent]
+            last_code_parts = [*last_code_parts, 0]
         elif cell.value and SPECIAL_ACCOUNT_MARKER in str(cell.value):
             # Special marker maintains same level
-            indent_stack = (*indent_stack, current_indent)
-            last_code_parts = (*last_code_parts, 0)
+            indent_stack = [*indent_stack, current_indent]
+            last_code_parts = [*last_code_parts, 0]
         elif current_indent < indent_stack[-1]:
             # Going back up in hierarchy
             while current_indent < indent_stack[-1]:
@@ -199,7 +199,7 @@ def build_account_data(account_cells: list[Cell]) -> Tbl:
                 last_code_parts = last_code_parts[:-1]
 
         # Increment counter at current level
-        last_code_parts = last_code_parts[:-1] + (last_code_parts[-1] + 1,)
+        last_code_parts = last_code_parts[:-1] + [last_code_parts[-1] + 1]
 
         # Parse account code and name from cell text
         cell_value = str(cell.value) if cell.value else ""
@@ -239,21 +239,21 @@ def build_account_data_from_columns(
         ["account_level"],
     ]
 
-    last_code_parts = (0,)
-    indent_stack = (0.0,)
+    last_code_parts: list[int] = [0]
+    indent_stack: list[float] = [0.0]
 
     for code_cell, name_cell in zip(code_cells, name_cells, strict=False):
         current_indent = get_cell_indent(name_cell)
 
         if current_indent > indent_stack[-1]:
-            indent_stack = (*indent_stack, current_indent)
-            last_code_parts = (*last_code_parts, 0)
+            indent_stack = [*indent_stack, current_indent]
+            last_code_parts = [*last_code_parts, 0]
         elif current_indent < indent_stack[-1]:
             while current_indent < indent_stack[-1]:
                 indent_stack = indent_stack[:-1]
                 last_code_parts = last_code_parts[:-1]
 
-        last_code_parts = last_code_parts[:-1] + (last_code_parts[-1] + 1,)
+        last_code_parts = last_code_parts[:-1] + [last_code_parts[-1] + 1]
 
         account_code = normalize_account_code(code_cell.value)
         account_name = clean_account_name(

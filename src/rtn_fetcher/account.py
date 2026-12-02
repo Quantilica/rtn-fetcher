@@ -5,6 +5,7 @@ and names from RTN (Resultado do Tesouro Nacional) spreadsheets.
 """
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from .constants import ACCOUNT_SEPARATOR, HIERARCHY_SEPARATOR
@@ -97,11 +98,11 @@ def normalize_account_code(code: Any, *, compact: bool = True) -> str:
     return HIERARCHY_SEPARATOR.join(parts)
 
 
-def generated_account_code(parts: tuple[int, ...]) -> str:
+def generated_account_code(parts: Sequence[int]) -> str:
     """Build a non-colliding generated code for rows without explicit codes.
 
     Args:
-        parts: Tuple of hierarchy level parts.
+        parts: Sequência com as partes de cada nível da hierarquia.
 
     Returns:
         Generated account code string.
@@ -138,7 +139,9 @@ def parse_account_name(name: str) -> tuple[str, str]:
     if match and _looks_like_account_code(match.group(1)):
         account_code = match.group(1).strip()
 
-    account_name = clean_account_name(name[match.end() :] if account_code else name)
+    account_name = clean_account_name(
+        name[match.end() :] if match is not None and account_code else name
+    )
     # Código embutido no rótulo: "10." é a conta de nível 1 "10", não "1.0".
     account_code = normalize_account_code(account_code, compact=False)
 
