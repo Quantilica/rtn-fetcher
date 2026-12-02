@@ -72,7 +72,7 @@ def test_to_polars_sem_polars_mensagem_acionavel():
 
 
 def test_api_basica_importa_sem_extra_analysis():
-    """reader/fetcher/constants (usados pelo quantilica-workers) não exigem o extra.
+    """reader/fetcher/constants (a API básica, usada sem o extra) não exigem o extra.
 
     Roda em subprocesso para importar o pacote do zero com polars e
     quantilica.analytics bloqueados, sem afetar os módulos já carregados.

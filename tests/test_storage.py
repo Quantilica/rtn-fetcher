@@ -32,7 +32,7 @@ def test_path_for_entry_serie_historica_without_timestamp(tmp_path: Path) -> Non
         "filename": "serie_historica.xlsx",
     }
     path = repo.path_for_entry(entry)
-    # A7 sources: fallback to today when last_modified is None (ADR 2026-10-30)
+    # A7 sources: fallback to today when last_modified is None
     today = dt.date.today()
     expected = tmp_path / "serie-historica" / f"rtn_2024-12@{today:%Y%m%d}.xlsx"
     assert path == expected
