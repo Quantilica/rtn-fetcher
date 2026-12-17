@@ -87,8 +87,8 @@ def test_convert_end_to_end(tmp_path: Path) -> None:
 
     df = scan_dataset(dataset_dir).collect()
     assert df.height > 0
-    assert "account" in df.columns
-    assert "value" in df.columns
+    assert "codigo_conta" in df.columns
+    assert "valor" in df.columns
 
     # Second run skips
     res2 = converter.convert(raw_dir, lake_dir, datasets=["tabela-1-2-b"])

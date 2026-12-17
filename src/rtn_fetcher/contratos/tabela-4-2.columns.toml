@@ -1,0 +1,41 @@
+# Contrato de colunas do dataset rtn/tabela-4-2 (aba 4.2 da série histórica do RTN).
+# Lido por rtn_fetcher.lake.contrato(); descreve o formato longo que o conversor tira da
+# planilha (uma linha por conta e período). O "nome na fonte" é o nome da coluna do quadro
+# longo (year, month, quarter, account, value); o rótulo da planilha vem descrito em cada coluna.
+
+[dataset]
+id = "tabela-4-2"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "ano"
+nome_na_fonte = ["year"]
+tipo = "int32"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Ano a que o valor se refere (quatro dígitos); na planilha, vem do cabeçalho da coluna de período."
+
+[[coluna]]
+nome = "trimestre"
+nome_na_fonte = ["quarter"]
+tipo = "int32"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Trimestre a que o valor se refere (1 a 4); na planilha, vem do cabeçalho da coluna de período (como 2026-I ou 2026-1)."
+
+[[coluna]]
+nome = "codigo_conta"
+nome_na_fonte = ["account"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código hierárquico da conta, com ponto como separador de níveis (1.1.01 é filha de 1.1), tirado do rótulo da primeira coluna da planilha. Códigos que começam por auto. foram gerados pelo conversor para linhas sem numeração e o sufixo #2 marca a segunda ocorrência de um código repetido na aba; o nome da conta não vai para o lake e o mesmo código muda de significado de uma tabela para outra."
+
+[[coluna]]
+nome = "valor"
+nome_na_fonte = ["value"]
+tipo = "decimal(18,0)"
+separador_decimal = "."
+unidade = "R$ correntes"
+descricao = "Valor da conta no período, em reais correntes. A planilha traz R$ milhões; o conversor multiplica por 1.000.000 e arredonda para o real, por isso o valor é sempre inteiro (sem centavos). Célula vazia, -, n.a., n.d. e não disp. na planilha viram nulo."

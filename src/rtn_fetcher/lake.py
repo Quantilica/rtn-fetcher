@@ -2,19 +2,34 @@
 
 Each statistical sheet from the RTN Série Histórica lands in
 ``<lake>/rtn/<tabela-id>/<file_key>.parquet`` (unpartitioned historical time series).
-Columns are normalized into long format with account hierarchies, dates, and values.
+Columns are normalized into long format (period, account code, value).
+
+The Parquet is typed (``quantilica.schema_version`` 2). Each dataset has a column
+contract, packaged as ``contratos/<dataset_id>.columns.toml`` and read by
+:func:`contrato`: it names the lake columns in Portuguese (``ano``, ``mes``,
+``trimestre``, ``codigo_conta``, ``valor``), matches them to the long table the reader
+builds (``year``, ``month``, ``quarter``, ``account``, ``value``) and says how each
+one is typed. A column the contract does not declare is an error; so is a value that
+does not fit its type, beyond the contract's tolerance.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 try:
     import polars as pl
     from quantilica.analytics.lake import LakeError, LakeWriter
-    from quantilica.core.lake import DatasetDescriptor, partition_types_for
+    from quantilica.analytics.schema import DataContract
+    from quantilica.core.lake import (
+        SCHEMA_VERSION,
+        DatasetDescriptor,
+        partition_types_for,
+    )
 except ImportError as exc:
     raise ImportError(
         "rtn_fetcher.lake requer o extra 'analysis': "
@@ -27,12 +42,38 @@ from rtn_fetcher.constants import SHEET_CONFIGS
 from rtn_fetcher.dataframe import to_polars
 from rtn_fetcher.excel import Workbook, open_workbook
 from rtn_fetcher.reader import read_workbook_sheet
-from rtn_fetcher.schema import build_contract
 
 if TYPE_CHECKING:  # só tipagem: o core publicado antes do contrato não tem Planned
     from quantilica.core.lake import Planned
 
 SOURCE_ID = "rtn"
+CONTRACTS_PACKAGE = "rtn_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
+
+
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Return the packaged column contract of ``dataset_id`` (cached).
+
+    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
+    read through :mod:`importlib.resources` so it also works from a wheel.
+
+    Raises:
+        FileNotFoundError: The dataset has no packaged contract.
+        ContratoInvalido: The contract breaks the rules of a typed contract.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+
 
 # Formatos que o conversor não lê: documentos, imagens e páginas salvas de
 # links. O resto é planilha ou outro dado.
@@ -156,9 +197,21 @@ def _sheet_writer(lake_dir: Path, sheet_name: str, *, force: bool) -> LakeWriter
             alias=sheet_name,
             partition_keys=[],
             partition_types=partition_types_for([]),
+            schema_version=SCHEMA_VERSION,
         ),
         force=force,
     )
+
+
+def _one_line(exc: BaseException, limit: int = 600) -> str:
+    """The error message on one line, so a cast failure keeps its column and examples.
+
+    The writer's message for a failed cast lists the columns on the lines after the
+    first; keeping only the first would hide which column broke.
+    """
+    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
+    text = " ".join(parts) if parts else repr(exc)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _all_sheets_current(
@@ -178,7 +231,9 @@ def _all_sheets_current(
     try:
         return all(
             _sheet_writer(lake_dir, sheet, force=False).is_current(
-                path, file_key_name=_sheet_key(sheet)
+                path,
+                file_key_name=_sheet_key(sheet),
+                contract=contrato(sheet_to_dataset_id(sheet)),
             )
             for sheet in sheets
         )
@@ -262,19 +317,21 @@ class LakeConverter:
                 writer = _sheet_writer(lake_dir, sheet_name, force=force)
 
                 try:
+                    contract = contrato(sheet_to_dataset_id(sheet_name))
                     # Aba em dia: pula antes de ler e converter a planilha.
-                    if writer.is_current(path, file_key_name=_sheet_key(sheet_name)):
+                    if writer.is_current(
+                        path, file_key_name=_sheet_key(sheet_name), contract=contract
+                    ):
                         result.skipped += 1
                         continue
                     data, _ = read_workbook_sheet(wb, sheet_name)
                     df = to_polars(data)
-                    contract = build_contract(sheet_name, SHEET_CONFIGS[sheet_name])
-                    df = contract.cast(df)
 
                     written = writer.write_polars(
                         df,
                         path,
                         file_key_name=_sheet_key(sheet_name),
+                        contract=contract,
                         converter=f"rtn-fetcher {__version__}",
                     )
                     if written.status == "skipped":
@@ -287,9 +344,7 @@ class LakeConverter:
                     pl.exceptions.PolarsError,
                     Exception,
                 ) as exc:
-                    message = str(exc).strip()
-                    first_line = message.splitlines()[0] if message else repr(exc)
-                    result.errors.append(f"{path.name}:{sheet_name}: {first_line}")
+                    result.errors.append(f"{path.name}:{sheet_name}: {_one_line(exc)}")
                     continue
 
         return result
