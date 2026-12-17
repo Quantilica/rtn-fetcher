@@ -12,9 +12,9 @@ dataset:
   unidade: "o valor de uma conta da tabela em um trimestre"
   granularidade: {espacial: "Brasil (Governo Central)", temporal: trimestre}
   formato_bruto: "aba 4.1 da planilha XLSX da série histórica do RTN (uma aba por tabela); valores em R$ milhões, períodos nas colunas a partir da linha 5; nas abas 4.x a primeira coluna traz o código da conta e a segunda, o nome"
-  lake: {estado: convertido, particoes: [], chave: [year, quarter, account], colunas: 4}
+  lake: {estado: convertido, particoes: [], chave: [ano, trimestre, codigo_conta], colunas: 4}
   unidades_de_medida:
-    value: "R$ (reais correntes)"
+    valor: "R$ (reais correntes)"
   dados_pessoais: nenhum
   eras: []
   revisado_em: 2026-11-15
@@ -44,9 +44,9 @@ Aba `4.1` ("Tabela 4.1") da série histórica do Resultado do Tesouro Nacional (
 | Formato bruto | aba 4.1 da planilha XLSX da série histórica do RTN (uma aba por tabela); valores em R$ milhões, períodos nas colunas a partir da linha 5; nas abas 4.x a primeira coluna traz o código da conta e a segunda, o nome |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `year`, `quarter`, `account` |
+| Chave | `ano`, `trimestre`, `codigo_conta` |
 | Colunas | 4 |
-| Unidades de medida | `value`: R$ (reais correntes) |
+| Unidades de medida | `valor`: R$ (reais correntes) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-11-15 |
@@ -62,21 +62,21 @@ Aba `4.1` ("Tabela 4.1") da série histórica do Resultado do Tesouro Nacional (
 
 ## Conteúdo
 
-- 2.835 linhas: 35 contas × 81 períodos (de 2006-T1 a 2026-T1); cada combinação de `year`, `quarter`, `account` aparece uma vez.
-- Unidade de `value`: reais correntes (a fonte publica em R$ milhões e o conversor multiplica por 1.000.000).
-- Nenhuma linha tem `value` nulo.
+- 2.835 linhas: 35 contas × 81 períodos (de 2006-T1 a 2026-T1); cada combinação de `ano`, `trimestre`, `codigo_conta` aparece uma vez.
+- Unidade de `valor`: reais correntes (a fonte publica em R$ milhões e o conversor multiplica por 1.000.000).
+- Nenhuma linha tem `valor` nulo.
 - Os 81 períodos são consecutivos, sem lacunas entre o primeiro e o último.
 - O Demonstrativo segue o GFSM 2014 do FMI; a receita é apurada por caixa, exceto os juros, que são por competência, e o gasto é apurado por competência (despesa liquidada), segundo as notas da fonte.
 
 ### Contas
 
-O lake guarda só o código da conta em `account`; o nome não vai para o Parquet. A tabela abaixo é a de contas desta tabela na edição de jul/2026 (código, nível hierárquico e nome como a planilha publica, sem a numeração e as chamadas de nota).
+O lake guarda só o código da conta em `codigo_conta`; o nome não vai para o Parquet. A tabela abaixo é a de contas desta tabela na edição de jul/2026 (código, nível hierárquico e nome como a planilha publica, sem a numeração e as chamadas de nota).
 
 Os códigos usam ponto como separador de níveis (`1.1.01` é filha de `1.1`). Códigos que começam por `auto.` foram gerados pelo conversor para linhas que a planilha não numera (posicionais, com base na indentação); um sufixo `#2` marca a segunda ocorrência de um código repetido na mesma aba.
 
 Nesta aba os códigos vêm da primeira coluna e seguem a codificação do GFSM compacta, em que cada dígito é um nível (`1411` vira `1.4.1.1`, `2M` vira `2.M`); `1#2` e `2#2` são as linhas de memorando "1." e "2." (ROB e ROL), cujos códigos repetem os de Receita e Gasto.
 
-| Código (`account`) | Nível | Conta |
+| Código (`codigo_conta`) | Nível | Conta |
 |---|---|---|
 | `1` | 1 | Receita |
 | `1.1` | 2 | &nbsp;&nbsp;Impostos |
@@ -120,22 +120,22 @@ A planilha não traz dicionário de colunas: os dados chegam em formato largo (u
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `year` | cabeçalho da coluna de período ("AAAA-T", algarismos romanos) | inteiro | Ano do trimestre | ano de quatro dígitos | todo |
-| `quarter` | cabeçalho da coluna de período ("AAAA-T", algarismos romanos) | inteiro | Trimestre a que o valor se refere | 1 a 4 (`I` a `IV` na fonte) | todo |
-| `account` | rótulo da linha (código na primeira coluna e nome na segunda) | texto | Código hierárquico da conta, com ponto como separador; ver a tabela de contas na seção Conteúdo | os códigos da tabela de contas | todo |
-| `value` | célula da conta no período | decimal | Valor da conta no período; célula vazia, `-`, `n.a.`, `n.d.` e "não disp." na planilha viram nulo | R$ (reais correntes) | todo |
+| `ano` | `year` | inteiro | Ano a que o valor se refere (quatro dígitos); na planilha, vem do cabeçalho da coluna de período. | — | — |
+| `trimestre` | `quarter` | inteiro | Trimestre a que o valor se refere (1 a 4); na planilha, vem do cabeçalho da coluna de período (como 2026-I ou 2026-1). | — | — |
+| `codigo_conta` | `account` | texto | Código hierárquico da conta, com ponto como separador de níveis (1.1.01 é filha de 1.1), tirado do rótulo da primeira coluna da planilha. Códigos que começam por auto. foram gerados pelo conversor para linhas sem numeração e o sufixo #2 marca a segunda ocorrência de um código repetido na aba; o nome da conta não vai para o lake e o mesmo código muda de significado de uma tabela para outra. | — | — |
+| `valor` | `value` | decimal | Valor da conta no período, em reais correntes. A planilha traz R$ milhões; o conversor multiplica por 1.000.000 e arredonda para o real, por isso o valor é sempre inteiro (sem centavos). Célula vazia, -, n.a., n.d. e não disp. na planilha viram nulo. | R$ correntes | — |
 
 ## No lake
 
-- Dataset `rtn/tabela-4-1`, sem partições: um único arquivo `4-1.parquet` com as colunas `year`, `quarter`, `account`, `value`.
-- O conversor lê a planilha mais recente do bruto, passa a aba do formato largo para o longo (uma linha por conta e período), identifica o código da conta pelo rótulo e aplica o contrato de tipos (`year`, `month` e `quarter` inteiros; `account` texto; `value` decimal de 64 bits).
-- O valor é multiplicado por 1.000.000 (a fonte publica em R$ milhões), então `value` está em reais.
+- Dataset `rtn/tabela-4-1`, sem partições: um único arquivo `4-1.parquet` com as colunas `ano`, `trimestre`, `codigo_conta`, `valor`.
+- O conversor lê a planilha mais recente do bruto, passa a aba do formato largo para o longo (uma linha por conta e período), identifica o código da conta pelo rótulo e aplica o contrato de colunas (`contratos/tabela-4-1.columns.toml`): `ano` e `trimestre` inteiros de 32 bits; `codigo_conta` texto; `valor` decimal exato de 18 dígitos sem casas decimais, em reais (a conversão arredonda ao real, então não há centavos).
+- O valor é multiplicado por 1.000.000 (a fonte publica em R$ milhões), então `valor` está em reais.
 - Linhas de notas ("Obs.", "Fonte:", "Memorando" e chamadas "1/"), de deflator e de PIB nominal não viram dados (ver Cuidados de uso).
 - Como o nome do arquivo é fixo, converter uma edição nova refaz o arquivo; o lake guarda só a edição convertida mais recente.
 
 ## Cuidados de uso
 
-- **O nome da conta não está no lake.** Una `account` à tabela de contas da seção Conteúdo (ou à planilha). O mesmo código significa coisas diferentes em tabelas diferentes: `1.1` é "Receita Administrada pela RFB" na tabela 1.1 e "Investimentos (GND 4)" na 1.3.
+- **O nome da conta não está no lake.** Una `codigo_conta` à tabela de contas da seção Conteúdo (ou à planilha). O mesmo código significa coisas diferentes em tabelas diferentes: `1.1` é "Receita Administrada pela RFB" na tabela 1.1 e "Investimentos (GND 4)" na 1.3.
 - **Há totais e componentes na mesma tabela.** Contas de nível 1 resumem as de nível 2, e assim por diante; some só contas do mesmo nível sob o mesmo pai, ou use só a conta que quer, para não contar duas vezes. Os blocos de memorando (`auto.…`, `m.…`) são recortes ou reclassificações dos totais principais, não parcelas adicionais.
 - **Códigos `auto.` são posicionais.** Eles vêm da ordem e da indentação das linhas sem número na planilha; se a STN reordenar a tabela, o mesmo código pode passar a apontar outra linha. Prefira os códigos numéricos da própria planilha.
 - **Dados revisáveis.** A fonte avisa "Dados sujeitos à alteração" e diz que a série pode ser revista até o início do exercício corrente (metadados do conjunto de dados); o lake guarda só a edição mais recente, sem a versão anterior.
@@ -151,10 +151,10 @@ A planilha não traz dicionário de colunas: os dados chegam em formato largo (u
 import duckdb
 
 duckdb.sql("""
-    SELECT year, quarter, round(value / 1e9, 1) AS valor_bi
+    SELECT ano, trimestre, round(valor / 1e9, 1) AS valor_bi
     FROM read_parquet('lake/rtn/tabela-4-1/*.parquet')
-    WHERE account = '1' AND value IS NOT NULL
-    ORDER BY year DESC, quarter DESC LIMIT 8
+    WHERE codigo_conta = '1' AND valor IS NOT NULL
+    ORDER BY ano DESC, trimestre DESC LIMIT 8
 """).show()
 ```
 

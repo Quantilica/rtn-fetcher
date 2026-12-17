@@ -47,7 +47,7 @@ O `rtn-fetcher` coleta a série histórica do Resultado do Tesouro Nacional (RTN
 
 ## Contas e códigos
 
-O lake guarda o código da conta em `account`, não o nome. Cada página de dataset traz a tabela de contas da edição de jul/2026. Os códigos têm ponto como separador de níveis e **mudam de significado de uma tabela para outra**. Códigos que começam por `auto.` foram gerados pelo conversor para linhas sem numeração na planilha e dependem da ordem das linhas. Um sufixo `#2` marca a segunda ocorrência de um código repetido na mesma aba.
+O lake guarda o código da conta em `codigo_conta`, não o nome. As colunas são tipadas e têm nomes em português (`ano`, `mes` ou `trimestre`, `codigo_conta`, `valor`): `valor` é decimal exato em reais nas tabelas em reais e `float64` nas tabelas anuais em fração do PIB; o dicionário de cada coluna está na tabela Variáveis de cada página e deriva do contrato de colunas do fetcher. Cada página de dataset traz a tabela de contas da edição de jul/2026. Os códigos têm ponto como separador de níveis e **mudam de significado de uma tabela para outra**. Códigos que começam por `auto.` foram gerados pelo conversor para linhas sem numeração na planilha e dependem da ordem das linhas. Um sufixo `#2` marca a segunda ocorrência de um código repetido na mesma aba.
 
 ## Dados pessoais
 

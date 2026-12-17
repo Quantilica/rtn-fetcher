@@ -12,9 +12,9 @@ dataset:
   unidade: "o valor de uma conta da tabela em um ano"
   granularidade: {espacial: "Brasil (Governo Central)", temporal: ano}
   formato_bruto: "aba 2.5 da planilha XLSX da série histórica do RTN (uma aba por tabela); valores em R$ milhões, períodos nas colunas a partir da linha 5; o código da conta vem embutido no rótulo da primeira coluna"
-  lake: {estado: convertido, particoes: [], chave: [year, account], colunas: 3}
+  lake: {estado: convertido, particoes: [], chave: [ano, codigo_conta], colunas: 3}
   unidades_de_medida:
-    value: "R$ (reais correntes)"
+    valor: "R$ (reais correntes)"
   dados_pessoais: nenhum
   eras: 
     - {desde: 2022, mudanca: "as contas 2.1.1 a 2.1.3 (benefícios previdenciários urbano, rural e sentenças) ficam sem valores (observado na edição de jul/2026)"}
@@ -45,9 +45,9 @@ Aba `2.5` ("Tabela 2.5") da série histórica do Resultado do Tesouro Nacional (
 | Formato bruto | aba 2.5 da planilha XLSX da série histórica do RTN (uma aba por tabela); valores em R$ milhões, períodos nas colunas a partir da linha 5; o código da conta vem embutido no rótulo da primeira coluna |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `year`, `account` |
+| Chave | `ano`, `codigo_conta` |
 | Colunas | 3 |
-| Unidades de medida | `value`: R$ (reais correntes) |
+| Unidades de medida | `valor`: R$ (reais correntes) |
 | Dados pessoais | nenhum |
 | Eras | 2022: as contas 2.1.1 a 2.1.3 (benefícios previdenciários urbano, rural e sentenças) ficam sem valores (observado na edição de jul/2026) |
 | Revisado em | 2026-11-15 |
@@ -63,19 +63,19 @@ Aba `2.5` ("Tabela 2.5") da série histórica do Resultado do Tesouro Nacional (
 
 ## Conteúdo
 
-- 2.070 linhas: 115 contas × 18 períodos (de 2008 a 2025); cada combinação de `year`, `account` aparece uma vez.
-- Unidade de `value`: reais correntes (a fonte publica em R$ milhões e o conversor multiplica por 1.000.000).
-- 12 linhas têm `value` nulo, em 3 conta(s) (`2.1.1`, `2.1.2`, `2.1.3`), entre 2022 e 2025 (edição de jul/2026).
+- 2.070 linhas: 115 contas × 18 períodos (de 2008 a 2025); cada combinação de `ano`, `codigo_conta` aparece uma vez.
+- Unidade de `valor`: reais correntes (a fonte publica em R$ milhões e o conversor multiplica por 1.000.000).
+- 12 linhas têm `valor` nulo, em 3 conta(s) (`2.1.1`, `2.1.2`, `2.1.3`), entre 2022 e 2025 (edição de jul/2026).
 - Os 18 períodos são consecutivos, sem lacunas entre o primeiro e o último.
 - Só entram anos fechados: o último ano é 2025, enquanto a série mensal vai até 2026-07.
 
 ### Contas
 
-O lake guarda só o código da conta em `account`; o nome não vai para o Parquet. A tabela abaixo é a de contas desta tabela na edição de jul/2026 (código, nível hierárquico e nome como a planilha publica, sem a numeração e as chamadas de nota).
+O lake guarda só o código da conta em `codigo_conta`; o nome não vai para o Parquet. A tabela abaixo é a de contas desta tabela na edição de jul/2026 (código, nível hierárquico e nome como a planilha publica, sem a numeração e as chamadas de nota).
 
 Os códigos usam ponto como separador de níveis (`1.1.01` é filha de `1.1`). Códigos que começam por `auto.` foram gerados pelo conversor para linhas que a planilha não numera (posicionais, com base na indentação); um sufixo `#2` marca a segunda ocorrência de um código repetido na mesma aba.
 
-| Código (`account`) | Nível | Conta |
+| Código (`codigo_conta`) | Nível | Conta |
 |---|---|---|
 | `1` | 1 | TRANSF. POR REPARTIÇÃO DE RECEITA |
 | `1.1` | 2 | &nbsp;&nbsp;FPM / FPE / IPI-EE |
@@ -199,21 +199,21 @@ A planilha não traz dicionário de colunas: os dados chegam em formato largo (u
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `year` | cabeçalho da coluna de período (ano) | inteiro | Ano a que o valor se refere | ano de quatro dígitos | todo |
-| `account` | rótulo da linha (primeira coluna, com o código embutido) | texto | Código hierárquico da conta, com ponto como separador; ver a tabela de contas na seção Conteúdo | os códigos da tabela de contas | todo |
-| `value` | célula da conta no período | decimal | Valor da conta no período; célula vazia, `-`, `n.a.`, `n.d.` e "não disp." na planilha viram nulo | R$ (reais correntes) | todo |
+| `ano` | `year` | inteiro | Ano a que o valor se refere (quatro dígitos); na planilha, vem do cabeçalho da coluna de período. | — | — |
+| `codigo_conta` | `account` | texto | Código hierárquico da conta, com ponto como separador de níveis (1.1.01 é filha de 1.1), tirado do rótulo da primeira coluna da planilha. Códigos que começam por auto. foram gerados pelo conversor para linhas sem numeração e o sufixo #2 marca a segunda ocorrência de um código repetido na aba; o nome da conta não vai para o lake e o mesmo código muda de significado de uma tabela para outra. | — | — |
+| `valor` | `value` | decimal | Valor da conta no período, em reais correntes. A planilha traz R$ milhões; o conversor multiplica por 1.000.000 e arredonda para o real, por isso o valor é sempre inteiro (sem centavos). Célula vazia, -, n.a., n.d. e não disp. na planilha viram nulo. | R$ correntes | — |
 
 ## No lake
 
-- Dataset `rtn/tabela-2-5`, sem partições: um único arquivo `2-5.parquet` com as colunas `year`, `account`, `value`.
-- O conversor lê a planilha mais recente do bruto, passa a aba do formato largo para o longo (uma linha por conta e período), identifica o código da conta pelo rótulo e aplica o contrato de tipos (`year`, `month` e `quarter` inteiros; `account` texto; `value` decimal de 64 bits).
-- O valor é multiplicado por 1.000.000 (a fonte publica em R$ milhões), então `value` está em reais.
+- Dataset `rtn/tabela-2-5`, sem partições: um único arquivo `2-5.parquet` com as colunas `ano`, `codigo_conta`, `valor`.
+- O conversor lê a planilha mais recente do bruto, passa a aba do formato largo para o longo (uma linha por conta e período), identifica o código da conta pelo rótulo e aplica o contrato de colunas (`contratos/tabela-2-5.columns.toml`): `ano` inteiro de 32 bits; `codigo_conta` texto; `valor` decimal exato de 18 dígitos sem casas decimais, em reais (a conversão arredonda ao real, então não há centavos).
+- O valor é multiplicado por 1.000.000 (a fonte publica em R$ milhões), então `valor` está em reais.
 - Linhas de notas ("Obs.", "Fonte:", "Memorando" e chamadas "1/"), de deflator e de PIB nominal não viram dados (ver Cuidados de uso).
 - Como o nome do arquivo é fixo, converter uma edição nova refaz o arquivo; o lake guarda só a edição convertida mais recente.
 
 ## Cuidados de uso
 
-- **O nome da conta não está no lake.** Una `account` à tabela de contas da seção Conteúdo (ou à planilha). O mesmo código significa coisas diferentes em tabelas diferentes: `1.1` é "Receita Administrada pela RFB" na tabela 1.1 e "Investimentos (GND 4)" na 1.3.
+- **O nome da conta não está no lake.** Una `codigo_conta` à tabela de contas da seção Conteúdo (ou à planilha). O mesmo código significa coisas diferentes em tabelas diferentes: `1.1` é "Receita Administrada pela RFB" na tabela 1.1 e "Investimentos (GND 4)" na 1.3.
 - **Há totais e componentes na mesma tabela.** Contas de nível 1 resumem as de nível 2, e assim por diante; some só contas do mesmo nível sob o mesmo pai, ou use só a conta que quer, para não contar duas vezes. Os blocos de memorando (`auto.…`, `m.…`) são recortes ou reclassificações dos totais principais, não parcelas adicionais.
 - **Códigos `auto.` são posicionais.** Eles vêm da ordem e da indentação das linhas sem número na planilha; se a STN reordenar a tabela, o mesmo código pode passar a apontar outra linha. Prefira os códigos numéricos da própria planilha.
 - **Dados revisáveis.** A fonte avisa "Dados sujeitos à alteração" e diz que a série pode ser revista até o início do exercício corrente (metadados do conjunto de dados); o lake guarda só a edição mais recente, sem a versão anterior.
@@ -229,10 +229,10 @@ A planilha não traz dicionário de colunas: os dados chegam em formato largo (u
 import duckdb
 
 duckdb.sql("""
-    SELECT year, round(value / 1e9, 1) AS valor_bi
+    SELECT ano, round(valor / 1e9, 1) AS valor_bi
     FROM read_parquet('lake/rtn/tabela-2-5/*.parquet')
-    WHERE account = '1' AND value IS NOT NULL
-    ORDER BY year DESC LIMIT 10
+    WHERE codigo_conta = '1' AND valor IS NOT NULL
+    ORDER BY ano DESC LIMIT 10
 """).show()
 ```
 

@@ -1,31 +1,31 @@
 {
   "fonte": "rtn",
   "dataset": "tabela-1-2-b",
-  "gerado_em": "2026-11-15T17:34:38+00:00",
+  "gerado_em": "2026-12-17T15:25:05+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "year",
+      "nome": "ano",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
-      "nome": "month",
+      "nome": "mes",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
-      "nome": "account",
+      "nome": "codigo_conta",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "value",
+      "nome": "valor",
       "tipos": [
-        "double"
+        "decimal128(18, 0)"
       ]
     }
   ],

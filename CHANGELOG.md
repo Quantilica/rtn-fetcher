@@ -5,6 +5,20 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- **Contrato de colunas por dataset** (`src/rtn_fetcher/contratos/<dataset_id>.columns.toml`, empacotado com o fetcher e lido por `rtn_fetcher.lake.contrato()`): nome, nome na fonte, tipo, descrição e unidade de cada coluna das 24 abas. A tabela Variáveis das páginas em `docs/datasets/` passa a derivar dele.
+
+### Alterado
+
+- **BREAKING (para quem lê o lake): o Parquet passa a ser tipado e os nomes das colunas mudam** (`contract_version` 2, `quantilica.schema_version` 2): `year` → `ano` (`int32`), `month` → `mes` (`int32`), `quarter` → `trimestre` (`int32`), `account` → `codigo_conta` (texto) e `value` → `valor`. `valor` deixa de ser `float64` e vira `decimal(18,0)` nas tabelas em reais (a conversão já arredondava ao real: as somas por tabela não mudam, e agora não há erro de ponto flutuante); nas tabelas anuais em % do PIB (`2.1-A` a `2.5-A`) continua `float64`. Um lake gerado por versões anteriores precisa ser reconstruído (`convert --force` não basta: misturaria colunas antigas e novas).
+- Uma coluna que o contrato não declara faz a conversão da aba falhar, com o nome da coluna na mensagem.
+- A mensagem de erro de conversão de uma aba passa a ter todas as linhas do erro do motor (antes, só a primeira).
+- `rtn_fetcher.schema.build_contract` segue exportado, mas descreve só o quadro de leitura (`year`, `month`, `quarter`, `account`, `value`); o lake usa o contrato empacotado.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+
 ## [0.7.6] - 2026-11-28
 
 ### Corrigido
