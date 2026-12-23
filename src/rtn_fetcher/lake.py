@@ -15,15 +15,13 @@ does not fit its type, beyond the contract's tolerance.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from functools import cache
-from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 try:
     import polars as pl
-    from quantilica.analytics.lake import LakeError, LakeWriter
+    from quantilica.analytics.lake import ConvertResult, LakeError, LakeWriter
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
     from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
         SCHEMA_VERSION,
@@ -48,31 +46,20 @@ if TYPE_CHECKING:  # só tipagem: o core publicado antes do contrato não tem Pl
 
 SOURCE_ID = "rtn"
 CONTRACTS_PACKAGE = "rtn_fetcher"
-CONTRACTS_DIR = "contratos"
-CONTRACT_SUFFIX = ".columns.toml"
+# Corte, em caracteres, da mensagem de erro de uma aba no relatório da conversão.
+ERROR_LIMIT = 600
 
 
-@cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
 
-    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
-    read through :mod:`importlib.resources` so it also works from a wheel.
+    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package.
 
     Raises:
         FileNotFoundError: The dataset has no packaged contract.
         ContratoInvalido: The contract breaks the rules of a typed contract.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
-    )
-    if not resource.is_file():
-        raise FileNotFoundError(
-            f"sem contrato de colunas empacotado para {dataset_id!r}"
-        )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    return load_packaged_contract(CONTRACTS_PACKAGE, dataset_id)
 
 
 # Formatos que o conversor não lê: documentos, imagens e páginas salvas de
@@ -141,15 +128,6 @@ def dataset_id_to_sheet(dataset_id: str) -> str | None:
     return None
 
 
-@dataclass
-class ConvertResult:
-    """Counts of a conversion run; ``errors`` holds one message per failure."""
-
-    converted: int = 0
-    skipped: int = 0
-    errors: list[str] = field(default_factory=list)
-
-
 def latest_workbook(input_dir: Path) -> list[Path]:
     """A série histórica mais recente (uma lista vazia ou de um item).
 
@@ -201,17 +179,6 @@ def _sheet_writer(lake_dir: Path, sheet_name: str, *, force: bool) -> LakeWriter
         ),
         force=force,
     )
-
-
-def _one_line(exc: BaseException, limit: int = 600) -> str:
-    """The error message on one line, so a cast failure keeps its column and examples.
-
-    The writer's message for a failed cast lists the columns on the lines after the
-    first; keeping only the first would hide which column broke.
-    """
-    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
-    text = " ".join(parts) if parts else repr(exc)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _all_sheets_current(
@@ -344,7 +311,9 @@ class LakeConverter:
                     pl.exceptions.PolarsError,
                     Exception,
                 ) as exc:
-                    result.errors.append(f"{path.name}:{sheet_name}: {_one_line(exc)}")
+                    result.errors.append(
+                        f"{path.name}:{sheet_name}: {one_line(exc, ERROR_LIMIT)}"
+                    )
                     continue
 
         return result
