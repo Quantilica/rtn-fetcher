@@ -31,23 +31,15 @@ dependencies = [
     "beautifulsoup4>=4.14.3",
     "httpx2>=2.12.0",
     "openpyxl>=3.1.5",
-    # PENDENTE (release): cli.py e plugin.py usam quantilica.core.standalone e
-    # quantilica.core.lazy_convert, e os testes usam quantilica.core.testing (kit do
-    # fetcher), que ainda não estão numa versão publicada; subir este piso (e o do
-    # grupo dev) para a versão que os trouxer.
-    "quantilica-core>=0.19.0",
+    # 0.40.0: quantilica.core.standalone, lazy_convert e testing (kit do fetcher).
+    "quantilica-core>=0.40.0",
 ]
 
 [project.optional-dependencies]
 analysis = [
     "polars>=1.0.0",
-    # PENDENTE (release): o conversor usa o contrato de colunas tipado
-    # (DataContract.from_toml e write_polars(contract=)), que ainda não está numa versão
-    # publicada do quantilica-analytics; subir este piso (e o do quantilica-core, por
-    # SCHEMA_VERSION) para a versão que o trouxer. O lake.py também usa
-    # quantilica.analytics.lake_comum (load_packaged_contract, one_line), igualmente
-    # não publicado.
-    "quantilica-analytics>=0.14.0",
+    # 0.25.0: quantilica.analytics.lake_comum (kit do fetcher) e contrato de colunas tipado.
+    "quantilica-analytics>=0.25.0",
 ]
 
 [project.urls]
@@ -74,7 +66,7 @@ dev = [
     # host (sync --dry-run). Nunca em [project].dependencies — o plugin
     # consome o que o host já traz.
     "quantilica-cli>=0.17.0",
-    "quantilica-core[docs]>=0.19.0",
+    "quantilica-core[docs]>=0.40.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]
