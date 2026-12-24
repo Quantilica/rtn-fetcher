@@ -23,6 +23,11 @@ RTN_CKAN_PACKAGE_URL = (
 # Semente de anexos conhecidos da Série Histórica no THOT
 # Chave: (ano, mes) -> meta do anexo
 KNOWN_SERIE_HISTORICA_ANEXOS: dict[tuple[int, int], dict[str, Any]] = {
+    (2026, 10): {
+        "pub_id": 56352,
+        "anexo_id": 29770,
+        "filename": "serie_historica_out26.xlsx",
+    },
     (2026, 9): {
         "pub_id": 56116,
         "anexo_id": 29566,
