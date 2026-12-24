@@ -65,7 +65,7 @@ dev = [
     # Só para os testes: tests/test_catalog.py exercita o plugin Typer do
     # host (sync --dry-run). Nunca em [project].dependencies — o plugin
     # consome o que o host já traz.
-    "quantilica-cli>=0.17.0",
+    "quantilica-cli>=0.30.1",
     "quantilica-core[docs]>=0.40.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
