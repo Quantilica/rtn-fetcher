@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 from quantilica.core.exceptions import FetchError, ParseError
 from quantilica.core.logging import get_logger
 
+from . import discovery
 from .constants import (
     KNOWN_SERIE_HISTORICA_ANEXOS,
     RTN_API_BASE_URL,
@@ -128,13 +129,20 @@ def resolve_groups_with_default(
 LISTING_ERROR_ID = "rtn-catalogo"
 
 
-def _listing_error_entry(exc: BaseException) -> dict[str, Any]:
+def _listing_error_entry(
+    exc: BaseException, alternative: BaseException | None = None
+) -> dict[str, Any]:
     """Entrada sentinela da falha de descoberta do catálogo.
 
     O ``check`` a devolve como ``skip-unavailable``/``listing-error`` e o ``download``
     dela levanta ``FetchError``: sem ela, a reserva fixa faria a falha sumir (o
-    catálogo nunca sai vazio) e a edição nova da fonte passaria despercebida.
+    catálogo nunca sai vazio) e a edição nova da fonte passaria despercebida. Só é
+    emitida quando a descoberta alternativa (CKAN) também falha: ``alternative`` é
+    a causa dessa segunda falha, anexada à mensagem.
     """
+    error = str(exc)
+    if alternative is not None:
+        error = f"{error}; descoberta alternativa: {alternative}"
     return {
         "group": GROUP_SERIE_HISTORICA,
         "id": LISTING_ERROR_ID,
@@ -144,17 +152,22 @@ def _listing_error_entry(exc: BaseException) -> dict[str, Any]:
         "ano_publicacao": None,
         "mes_publicacao": None,
         "listing_error": True,
-        "error": str(exc),
+        "error": error,
         "error_class": type(exc).__name__,
     }
 
 
-def _fallback_entries() -> list[dict[str, Any]]:
-    """Gera entradas sintéticas para a série histórica a partir dos anexos conhecidos.
+def _fallback_entries(*, confirmed: bool = False) -> list[dict[str, Any]]:
+    """Gera entradas para a série histórica a partir dos anexos conhecidos.
 
     Utilizado quando a API APEX do Tesouro Nacional está fora do ar (ex.: erro 503),
     assegurando que comandos como ``sync`` e ``check`` não abortem com crash e consigam
     baixar as versões mais recentes.
+
+    Args:
+        confirmed: O CKAN mostrou que a edição mais nova da lista fixa é a mais
+            recente da fonte; as entradas deixam então de ser ``synthetic``
+            (``discovery="lista-fixa-confirmada"``).
     """
     entries = []
     for (ano, mes), meta in sorted(KNOWN_SERIE_HISTORICA_ANEXOS.items(), reverse=True):
@@ -172,8 +185,10 @@ def _fallback_entries() -> list[dict[str, Any]]:
                 "ext": file_extension(filename) or "xlsx",
                 # Lista fixa, não o catálogo real: pode estar atrasada em relação
                 # à fonte. ``sync``/``check`` a usam como sempre; quem precisa da
-                # edição mais recente (``download_latest_file``) a recusa.
-                "synthetic": True,
+                # edição mais recente (``download_latest_file``) a recusa, a não
+                # ser que o CKAN a tenha confirmado como em dia.
+                "synthetic": not confirmed,
+                **({"discovery": "lista-fixa-confirmada"} if confirmed else {}),
             }
         )
     return entries
@@ -199,6 +214,38 @@ def _entries_from_publications(pubs: list[dict[str, Any]]) -> list[dict[str, Any
     return entries
 
 
+def _alternative_entries() -> list[dict[str, Any]]:
+    """Catálogo pela descoberta alternativa (CKAN e, se preciso, sondagem).
+
+    Entradas achadas pela sondagem no serviço de arquivos (``discovery=
+    "thot-arquivos"``) são reais e atuais; a planilha só com a URL do CKAN
+    (``discovery="ckan"``, ``possibly_stale=True``) é real, mas pode estar alguns
+    dias atrás do serviço de arquivos. Nenhuma das duas é ``synthetic``: valem
+    para ``download_latest_file``. A lista fixa (``synthetic``, a menos que o CKAN
+    a confirme) completa as edições anteriores.
+
+    Raises:
+        DiscoveryError: Se o CKAN estiver inacessível ou ilegível.
+    """
+    found = discovery.discover()
+    logger.warning(
+        "Catálogo pela descoberta alternativa (%s; CKAN em %02d/%d; %d requisições "
+        "ao serviço de arquivos)",
+        found.outcome,
+        found.ckan.mes,
+        found.ckan.ano,
+        found.requests,
+    )
+    new = _entries_from_publications(found.pubs)
+    source = "thot-arquivos" if found.outcome == "thot-arquivos" else "ckan"
+    for entry in new:
+        entry["synthetic"] = False
+        entry["discovery"] = source
+        if source == "ckan":
+            entry["possibly_stale"] = True
+    return [*new, *_fallback_entries(confirmed=found.confirmed)]
+
+
 def _all_entries() -> list[dict[str, Any]]:
     global _cache
     now = time.monotonic()
@@ -219,10 +266,14 @@ def _all_entries() -> list[dict[str, Any]]:
             "Usando catálogo resiliente.",
             exc,
         )
-        # Reserva (lista fixa, possivelmente atrasada) + sentinela da falha: a
-        # reserva mantém o ``sync`` baixando o que já se conhece, e a sentinela faz
-        # a falha de descoberta aparecer no ``check`` e no código de saída.
-        entries = [*_fallback_entries(), _listing_error_entry(exc)]
+        try:
+            entries = _alternative_entries()
+        except Exception as alt_exc:  # noqa: BLE001 - alternativa também falhou
+            logger.warning("Descoberta alternativa também falhou: %s", alt_exc)
+            # Reserva (lista fixa, possivelmente atrasada) + sentinela da falha: a
+            # reserva mantém o ``sync`` baixando o que já se conhece, e a sentinela
+            # faz a falha de descoberta aparecer no ``check`` e no código de saída.
+            entries = [*_fallback_entries(), _listing_error_entry(exc, alt_exc)]
         _cache = (now, entries)
         return entries
 
