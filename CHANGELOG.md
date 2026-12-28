@@ -5,7 +5,7 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.8.0] - 2026-12-28
 
 ### Adicionado
 
@@ -23,6 +23,12 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - A mensagem de erro de conversão de uma aba passa a ter todas as linhas do erro do motor (antes, só a primeira).
 - `rtn_fetcher.schema.build_contract` segue exportado, mas descreve só o quadro de leitura (`year`, `month`, `quarter`, `account`, `value`); o lake usa o contrato empacotado.
 - O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos são `quantilica-core>=0.40.0` e `quantilica-analytics>=0.25.0`.
+- `httpx2>=2.12.0` passa a ser dependência declarada (a sondagem do catálogo o importa direto) e o piso do `quantilica-cli` no grupo `dev` sobe de 0.17.0 para 0.30.1 (a versão que traz `plan_listing_errors`, usada nos testes do plugin).
+- O índice próprio do pacote passa a vir antes do PyPI na resolução do `uv`: o que o índice hospeda vem só dele (um homônimo registrado no PyPI não é escolhido) e o que ele não hospeda cai no PyPI.
+- Publicação: a tag precisa ser a versão do `pyproject.toml` e a suíte (matriz completa, `pyright` bloqueante) tem de passar antes de compilar e publicar; o build atesta a procedência (SLSA) de wheel e sdist e publica o `METADATA` do wheel (PEP 658).
+- CI: a suíte chama o workflow de testes compartilhado, com Python 3.14 na matriz e `pyright` bloqueante; o `ruff` ganha teto de complexidade (o código que já passava do limite fica listado e a lista só diminui); os hooks de `pre-commit` e `pre-push` usam o `ruff` já instalado, sem `uv run`.
+- O Dependabot passa a agrupar as atualizações das Actions numa só proposta (mensal, uma aberta por vez); a verificação de dependências do `uv` sai da configuração.
+- README: instalação, CLI e API atualizadas, selo de Python corrigido para 3.12+; o texto de contrato de colunas descreve o Parquet tipado.
 
 ## [0.7.6] - 2026-11-28
 
