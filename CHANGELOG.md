@@ -5,6 +5,12 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Descontinuado
+
+- **`fetcher.download_publication_link`, `fetcher.download_publication_link_sync`, `fetcher.resolve_latest_serie_historica` e `reader.convert_to_millions` emitem `DeprecationWarning` quando usados** (importar não avisa) e serão removidos na próxima versão MAJOR. No lugar deles: o comando `rtn-fetcher sync` (para uma URL avulsa não há substituto), `fetcher.download_latest_file` e `reader.convert_value`.
+
 ## [0.8.0] - 2026-12-28
 
 ### Adicionado

@@ -500,6 +500,7 @@ def test_todos_os_caminhos_falham_diz_as_causas(tmp_path, monkeypatch):
     assert client.downloads == []
 
 
+@pytest.mark.filterwarnings("ignore:resolve_latest_serie_historica:DeprecationWarning")
 def test_resolve_latest_serie_historica_escolhe_a_mais_nova(monkeypatch, catalogo):
     client = FakeClient(_link_e_catalogo(_ok(LM_OLD, RTN_FILE_BASE_URL)))
     url, mod_date, params = fetcher.resolve_latest_serie_historica(client)
@@ -508,6 +509,7 @@ def test_resolve_latest_serie_historica_escolhe_a_mais_nova(monkeypatch, catalog
     assert params is None
 
 
+@pytest.mark.filterwarnings("ignore:resolve_latest_serie_historica:DeprecationWarning")
 def test_resolve_latest_serie_historica_all_failed(monkeypatch):
     def catalogo_fora(group=None):
         raise RuntimeError("catalogo fora")

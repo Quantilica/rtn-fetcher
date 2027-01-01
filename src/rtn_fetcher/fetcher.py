@@ -5,6 +5,7 @@ Tesouro Nacional API.
 """
 
 import datetime as dt
+import warnings
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -327,6 +328,10 @@ def resolve_latest_serie_historica(
 ) -> tuple[str, dt.datetime, dict[str, str] | None]:
     """Resolve a URL, o ``Last-Modified`` e os params da série histórica mais recente.
 
+    .. deprecated::
+        Sai na próxima versão MAJOR. Use :func:`download_latest_file`, que
+        resolve a série mais recente e a baixa.
+
     Consulta o link curto da fonte e o catálogo (o mesmo do ``sync``) e fica com
     o de modificação mais recente (empate: o link); se um falhar, vale o outro.
     O CKAN é o último recurso. Link que responde erro, página HTML ou sem
@@ -338,6 +343,12 @@ def resolve_latest_serie_historica(
     Raises:
         FetchError: Se nenhum caminho resolver (a mensagem traz cada causa).
     """
+    warnings.warn(
+        "resolve_latest_serie_historica está obsoleto e sai na próxima versão MAJOR; "
+        "use download_latest_file, que resolve a série mais recente e a baixa",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     causes: list[tuple[str, BaseException]] = []
     for label, resolution in _candidates(client, causes):
         logger.info("Série histórica do RTN resolvida pelo caminho '%s'", label)
@@ -525,6 +536,10 @@ async def download_publication_link(
 ) -> None:
     """Download an RTN publication link, following iframe wrappers.
 
+    .. deprecated::
+        Sai na próxima versão MAJOR. Use o comando ``rtn-fetcher sync``, que
+        baixa as publicações; para uma URL avulsa não há substituto.
+
     Some RTN publication URLs return an HTML page that embeds the actual
     asset (PDF, XLSX, etc.) inside an ``<iframe>``. This helper follows that
     one extra hop transparently and writes the final bytes (or HTML) to
@@ -536,6 +551,13 @@ async def download_publication_link(
         dest_file: Destination path to save the file.
         text_encoding: Encoding to use if the response is text.
     """
+    warnings.warn(
+        "download_publication_link está obsoleto e sai na próxima versão MAJOR; use o "
+        "comando rtn-fetcher sync, que baixa as publicações; para uma URL avulsa não há"
+        " substituto",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     response = await client.get(url)
     content_type = response.headers.get("Content-Type", "")
 
@@ -565,12 +587,23 @@ def download_publication_link_sync(
 ) -> None:
     """Download an RTN publication link, following iframe wrappers (synchronous).
 
+    .. deprecated::
+        Sai na próxima versão MAJOR. Use o comando ``rtn-fetcher sync``, que
+        baixa as publicações; para uma URL avulsa não há substituto.
+
     Args:
         client: HTTP client instance.
         url: URL of the publication link.
         dest_file: Destination path to save the file.
         text_encoding: Encoding to use if the response is text.
     """
+    warnings.warn(
+        "download_publication_link_sync está obsoleto e sai na próxima versão MAJOR; "
+        "use o comando rtn-fetcher sync, que baixa as publicações; para uma URL avulsa "
+        "não há substituto",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     response = client.get(url)
     content_type = response.headers.get("Content-Type", "")
 

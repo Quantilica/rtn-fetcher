@@ -6,6 +6,7 @@ into normalized long-format tables.
 
 import csv
 import re
+import warnings
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -55,12 +56,23 @@ def convert_cells_to_values(data: Tbl) -> Tbl:
 def convert_to_millions(value: Any) -> int | None:
     """Convert a value expressed in R$ millions to reais.
 
+    .. deprecated::
+        Sai na próxima versão MAJOR. Use :func:`convert_value` com o
+        multiplicador ``1_000_000`` e converta o resultado para ``int`` quando
+        não for ``None``.
+
     Args:
         value: Value to convert (expected to be numeric or a missing marker).
 
     Returns:
         Value multiplied by 1,000,000, or None if value is missing.
     """
+    warnings.warn(
+        "convert_to_millions está obsoleto e sai na próxima versão MAJOR; use "
+        "convert_value(value, 1_000_000) e int() no resultado que não for None",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     converted = convert_value(value, MILLION_MULTIPLIER)
     return None if converted is None else int(converted)
 
